@@ -18,7 +18,6 @@ import com.squareup.dev.daemon.service.SystemSleepService
 import com.squareup.dev.daemon.util.DevDaemonProcessBuilder
 import com.squareup.dev.daemon.util.GenericKoinModule.Companion.genericModule
 import com.squareup.dev.daemon.util.JobBuilder
-import com.squareup.dev.daemon.util.JobCancellationManager
 import com.squareup.dev.daemon.util.JobExecutor
 import com.squareup.dev.daemon.util.ProcessExitCodeHandler
 import com.squareup.dev.daemon.util.WorkingDirectoryExpander
@@ -45,7 +44,9 @@ internal class ApplicationComponent(
                 JobExecutor.create(
                     logger = get(),
                     registry = get(),
-                    jobCancellationManager = get(),
+                    processBuilder = get(),
+                    workingDirectoryExpander = get(),
+                    exitCodeHandler = get(),
                 )
             }
             single<PeriodicJobService> {
@@ -63,7 +64,6 @@ internal class ApplicationComponent(
             }
             single<Desktop> { Desktop.getDesktop() }
             single<DevDaemonProcessBuilder> { DevDaemonProcessBuilder.create() }
-            single<JobCancellationManager> { JobCancellationManager.create(registry = get()) }
             single<JobBuilder> { JobBuilder.create(workingDirectoryExpander = get()) }
             single<WorkingDirectoryExpander> { WorkingDirectoryExpander.create(globalScope.userHome) }
             single<ExecuteRequestProvider> {
@@ -99,7 +99,7 @@ internal class ApplicationComponent(
             single<Configuration<CancelConfigurationData, LockFile>> {
                 CancelConfiguration(
                     logger = get(),
-                    jobCancellationManager = get(),
+                    jobExecutor = get(),
                 )
             }
 
@@ -107,11 +107,6 @@ internal class ApplicationComponent(
                 JobExecutionConfiguration(
                     logger = get(),
                     jobExecutor = get(),
-                    devDaemonProcessBuilder = get(),
-                    registry = get(),
-                    lockFileFactory = get(),
-                    workingDirectoryExpander = get(),
-                    exitCodeHandler = get(),
                 )
             }
         }
