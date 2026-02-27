@@ -6,7 +6,6 @@ import com.squareup.dev.daemon.configuration.Configuration
 import com.squareup.dev.daemon.configuration.JobExecutionConfiguration
 import com.squareup.dev.daemon.controller.CancelRequestController
 import com.squareup.dev.daemon.controller.ExecuteRequestController
-import com.squareup.dev.daemon.location.DevDaemon.Companion.toDevDaemon
 import com.squareup.dev.daemon.location.GlobalScope
 import com.squareup.dev.daemon.location.UserHome
 import com.squareup.dev.daemon.lock.LockFile
@@ -18,12 +17,9 @@ import com.squareup.dev.daemon.service.PeriodicJobService
 import com.squareup.dev.daemon.service.SystemSleepService
 import com.squareup.dev.daemon.util.DevDaemonProcessBuilder
 import com.squareup.dev.daemon.util.GenericKoinModule.Companion.genericModule
-import com.squareup.dev.daemon.util.GradleManager
 import com.squareup.dev.daemon.util.JobBuilder
 import com.squareup.dev.daemon.util.JobCancellationManager
 import com.squareup.dev.daemon.util.JobExecutor
-import com.squareup.dev.daemon.util.JobIdFactory
-import com.squareup.dev.daemon.util.LocateDaemonPaths
 import com.squareup.dev.daemon.util.ProcessExitCodeHandler
 import com.squareup.dev.daemon.util.WorkingDirectoryExpander
 import org.slf4j.Logger
@@ -45,12 +41,10 @@ internal class ApplicationComponent(
             single<GitProjectService> {
                 GitProjectService.create(logger = get())
             }
-            single<JobIdFactory> { JobIdFactory.create() }
             single<JobExecutor> {
                 JobExecutor.create(
                     logger = get(),
                     registry = get(),
-                    jobIdFactory = get(),
                     jobCancellationManager = get(),
                 )
             }
@@ -70,19 +64,12 @@ internal class ApplicationComponent(
             single<Desktop> { Desktop.getDesktop() }
             single<DevDaemonProcessBuilder> { DevDaemonProcessBuilder.create() }
             single<JobCancellationManager> { JobCancellationManager.create(registry = get()) }
-            single<GradleManager> {
-                GradleManager.create(
-                    logger = get(),
-                    devDaemonProcessBuilder = get(),
-                )
-            }
             single<JobBuilder> { JobBuilder.create(workingDirectoryExpander = get()) }
             single<WorkingDirectoryExpander> { WorkingDirectoryExpander.create(globalScope.userHome) }
             single<ExecuteRequestProvider> {
                 ExecuteRequestProvider.create(featureFlagService = get(), jobBuilder = get())
             }
             single { ProcessExitCodeHandler(registry = get(), logger = get()) }
-            single { LocateDaemonPaths(daemonDirectory = globalScope.userHome.toDevDaemon()) }
         }
 
     val controllers =
