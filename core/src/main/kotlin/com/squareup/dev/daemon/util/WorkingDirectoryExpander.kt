@@ -1,22 +1,22 @@
 package com.squareup.dev.daemon.util
 
-import com.squareup.dev.daemon.location.UserHome
 import java.io.File
+import java.nio.file.Path
 
 interface WorkingDirectoryExpander {
     fun expand(workingDir: String): File
 
     companion object {
-        fun create(userHome: UserHome): WorkingDirectoryExpander = DefaultWorkingDirectoryExpander(userHome)
+        fun create(userHomePath: Path): WorkingDirectoryExpander = DefaultWorkingDirectoryExpander(userHomePath)
     }
 }
 
 internal class DefaultWorkingDirectoryExpander(
-    private val userHome: UserHome,
+    private val userHomePath: Path,
 ) : WorkingDirectoryExpander {
     override fun expand(workingDir: String): File {
         return if (workingDir.startsWith("~")) {
-            File(workingDir.replaceFirst("~", userHome.directory.toString())).absoluteFile
+            File(workingDir.replaceFirst("~", userHomePath.toString())).absoluteFile
         } else {
             File(workingDir).absoluteFile
         }
