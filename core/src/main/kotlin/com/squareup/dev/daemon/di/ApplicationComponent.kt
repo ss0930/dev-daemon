@@ -56,7 +56,7 @@ internal class ApplicationComponent(
             single<Desktop> { Desktop.getDesktop() }
             single<DevDaemonProcessBuilder> { DevDaemonProcessBuilder.create() }
             single<JobBuilder> { JobBuilder.create(workingDirectoryExpander = get()) }
-            single<WorkingDirectoryExpander> { WorkingDirectoryExpander.create(globalScope.userHome) }
+            single<WorkingDirectoryExpander> { WorkingDirectoryExpander.create(globalScope.userHomePath) }
             single<ExecuteRequestProvider> {
                 ExecuteRequestProvider.create(featureFlagService = get(), jobBuilder = get())
             }
@@ -73,11 +73,5 @@ internal class ApplicationComponent(
                     vpnCheck = get(),
                 )
             }
-        }
-
-    val locations =
-        genericModule {
-            single { globalScope }
-            single { globalScope.userHome }
         }
 }

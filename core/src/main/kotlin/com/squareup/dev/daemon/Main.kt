@@ -52,7 +52,6 @@ fun startDevDaemon(vararg args: String) {
                 modules(
                     applicationComponent.utils,
                     applicationComponent.controllers,
-                    applicationComponent.locations,
                     *DefaultDaemonPlugin().modules().toTypedArray(),
                     *plugin.modules().toTypedArray(),
                 )
