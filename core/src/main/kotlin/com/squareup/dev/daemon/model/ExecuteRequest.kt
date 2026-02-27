@@ -1,6 +1,5 @@
 package com.squareup.dev.daemon.model
 
-import com.squareup.dev.daemon.configuration.CancelConfigurationData
 import kotlinx.serialization.Serializable
 
 /**
@@ -22,11 +21,3 @@ data class ExecuteRequest(
     val jobEnabled: Boolean,
     val jobRoles: List<String>,
 )
-
-fun ExecuteRequest.toCancelConfigurationData(): CancelConfigurationData {
-    return CancelConfigurationData(
-        source = this.source,
-        workingDirectory = this.workingDirectory,
-        jobName = this.jobName,
-    )
-}

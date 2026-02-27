@@ -1,7 +1,5 @@
 package com.squareup.dev.daemon
 
-import com.squareup.dev.daemon.configuration.Status
-import com.squareup.dev.daemon.controller.CancelRequestController
 import com.squareup.dev.daemon.controller.ExecuteRequestController
 import com.squareup.dev.daemon.di.ApplicationComponent
 import com.squareup.dev.daemon.location.GlobalScope
@@ -21,7 +19,6 @@ import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.response.respond
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
-import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.koin.core.Koin
@@ -55,9 +52,7 @@ fun startDevDaemon(vararg args: String) {
                 modules(
                     applicationComponent.utils,
                     applicationComponent.controllers,
-                    applicationComponent.configurations,
                     applicationComponent.locations,
-                    applicationComponent.lockFiles,
                     *DefaultDaemonPlugin().modules().toTypedArray(),
                     *plugin.modules().toTypedArray(),
                 )
@@ -133,13 +128,13 @@ fun Application.module(
         // Single job execution
         post("execute/{job-id}") {
             try {
-                val executeRequestProvider: ExecuteRequestProvider = koin.get()
+                val provider: ExecuteRequestProvider = koin.get()
                 val controller: ExecuteRequestController = koin.get()
 
-                val executeRequests = executeRequestProvider.provide(call)
-                launch { controller.run(executeRequests) }
+                val request = provider.provide(call)
+                launch { controller.execute(request) }
 
-                call.respond(HttpStatusCode.Accepted, "Accepted ${executeRequests.jobName}.")
+                call.respond(HttpStatusCode.Accepted, "Accepted ${request.jobName}.")
             } catch (e: Exception) {
                 LOGGER.error("Caught exception: ${e.javaClass.name}: ${e.message}")
                 e.printStackTrace()
@@ -150,20 +145,16 @@ fun Application.module(
         // Single job cancellation
         post("cancel/{job-id}") {
             try {
-                val executeRequestProvider: ExecuteRequestProvider = koin.get()
-                val controller: CancelRequestController = koin.get()
+                val provider: ExecuteRequestProvider = koin.get()
+                val controller: ExecuteRequestController = koin.get()
 
-                val executeRequest = executeRequestProvider.provide(call)
+                val request = provider.provide(call)
+                val cancelled = controller.cancel(request.jobName)
 
-                val cancelResult = async { controller.run(executeRequest) }.await()
-                when (cancelResult) {
-                    Status.VALID, Status.WARN -> {
-                        call.respond(HttpStatusCode.OK, "Cancelled ${executeRequest.jobName} successfully!")
-                    }
-
-                    Status.ERROR -> {
-                        call.respond(HttpStatusCode.ExpectationFailed, "Failed to cancel ${executeRequest.job}!")
-                    }
+                if (cancelled) {
+                    call.respond(HttpStatusCode.OK, "Cancelled ${request.jobName} successfully!")
+                } else {
+                    call.respond(HttpStatusCode.OK, "No running job found for ${request.jobName}.")
                 }
             } catch (ex: Exception) {
                 call.respond(HttpStatusCode.InternalServerError, "Could not cancel command: ${ex.message}")

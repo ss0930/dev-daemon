@@ -1,16 +1,7 @@
 package com.squareup.dev.daemon.di
 
-import com.squareup.dev.daemon.configuration.CancelConfiguration
-import com.squareup.dev.daemon.configuration.CancelConfigurationData
-import com.squareup.dev.daemon.configuration.Configuration
-import com.squareup.dev.daemon.configuration.JobExecutionConfiguration
-import com.squareup.dev.daemon.controller.CancelRequestController
 import com.squareup.dev.daemon.controller.ExecuteRequestController
 import com.squareup.dev.daemon.location.GlobalScope
-import com.squareup.dev.daemon.location.UserHome
-import com.squareup.dev.daemon.lock.LockFile
-import com.squareup.dev.daemon.lock.LockFileFactory
-import com.squareup.dev.daemon.model.ExecuteRequest
 import com.squareup.dev.daemon.provider.ExecuteRequestProvider
 import com.squareup.dev.daemon.service.GitProjectService
 import com.squareup.dev.daemon.service.PeriodicJobService
@@ -76,37 +67,10 @@ internal class ApplicationComponent(
         genericModule {
             single {
                 ExecuteRequestController(
-                    globalScope = globalScope,
                     logger = get(),
-                    lockFileFactory = get(),
-                    cancelJobConfiguration = get(),
-                    jobExecutionConfiguration = get(),
+                    jobExecutor = get(),
                     rolesService = get(),
                     vpnCheck = get(),
-                )
-            }
-
-            single {
-                CancelRequestController(
-                    lockFileFactory = get(),
-                    cancelConfiguration = get(),
-                )
-            }
-        }
-
-    val configurations =
-        genericModule {
-            single<Configuration<CancelConfigurationData, LockFile>> {
-                CancelConfiguration(
-                    logger = get(),
-                    jobExecutor = get(),
-                )
-            }
-
-            single<Configuration<ExecuteRequest, GlobalScope>> {
-                JobExecutionConfiguration(
-                    logger = get(),
-                    jobExecutor = get(),
                 )
             }
         }
@@ -115,10 +79,5 @@ internal class ApplicationComponent(
         genericModule {
             single { globalScope }
             single { globalScope.userHome }
-        }
-
-    val lockFiles =
-        genericModule {
-            single { LockFileFactory.create(directory = get<UserHome>().directory.resolve(".lock")) }
         }
 }
