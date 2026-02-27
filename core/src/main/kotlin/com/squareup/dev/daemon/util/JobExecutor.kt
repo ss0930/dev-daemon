@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.Logger
+import java.util.UUID
 
 internal interface JobExecutor {
     fun executeJobInBackground(
@@ -24,13 +25,11 @@ internal interface JobExecutor {
         fun create(
             logger: Logger,
             registry: JobStatusRegistry,
-            jobIdFactory: JobIdFactory,
             jobCancellationManager: JobCancellationManager,
         ): JobExecutor =
             DefaultJobExecutor(
                 logger = logger,
                 registry = registry,
-                jobIdFactory = jobIdFactory,
                 jobCancellationManager = jobCancellationManager,
                 scope = CoroutineScope(Dispatchers.IO),
             )
@@ -39,7 +38,6 @@ internal interface JobExecutor {
 
 internal class DefaultJobExecutor(
     private val logger: Logger,
-    private val jobIdFactory: JobIdFactory,
     private val registry: JobStatusRegistry,
     private val jobCancellationManager: JobCancellationManager,
     private val scope: CoroutineScope,
@@ -52,7 +50,7 @@ internal class DefaultJobExecutor(
         source: Source,
         job: suspend (id: String) -> Unit,
     ) {
-        val jobId = jobIdFactory.create()
+        val jobId = UUID.randomUUID().toString()
         registry.setStatus(jobId, jobName, JobStatus.Started, source)
         logger.info("Job ID: $jobId started.")
 
